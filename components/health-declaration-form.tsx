@@ -107,6 +107,41 @@ export function HealthDeclarationForm({
     data.hasViralFever ||
     data.hasCovid19;
 
+  // "None of the above" is not stored: it is ticked whenever no illness is
+  // ticked (so it starts ticked), and ticking it clears every illness.
+  const clearCurrentIllnesses = () => {
+    onChange({
+      ...data,
+      hasRespiratoryAilment: false,
+      hasSkinInfection: false,
+      hasGastrointestinalAilment: false,
+      hasENTInfection: false,
+      hasViralFever: false,
+      hasCovid19: false,
+    });
+    if (errors.length > 0) setErrors([]);
+  };
+
+  const guidelineAckFields = [
+    'protectiveClothingAck',
+    'foodDrinksAck',
+    'jewelryAck',
+    'personalHygieneAck',
+    'perfumeNailsAck',
+  ] as const;
+  const allGuidelinesAcked = guidelineAckFields.every((field) => data[field]);
+
+  // Ticks every Factory Safety Guidelines checkbox, or clears them all if all are ticked.
+  const toggleAllGuidelines = () => {
+    const value = !allGuidelinesAcked;
+    const next = { ...data };
+    guidelineAckFields.forEach((field) => {
+      next[field] = value;
+    });
+    onChange(next);
+    if (errors.length > 0) setErrors([]);
+  };
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="flex items-center gap-3 mb-6">
@@ -132,9 +167,20 @@ export function HealthDeclarationForm({
 
       {/* Safety Guidelines - Acknowledgments with Icons */}
       <div className="space-y-4">
-        <h4 className="font-semibold text-foreground flex items-center gap-2">
-          <span className="text-2xl">📋</span> Factory Safety Guidelines
-        </h4>
+        <div className="flex items-center justify-between gap-3">
+          <h4 className="font-semibold text-foreground flex items-center gap-2">
+            <span className="text-2xl">📋</span> Factory Safety Guidelines
+          </h4>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={toggleAllGuidelines}
+            className="flex-shrink-0"
+          >
+            {allGuidelinesAcked ? 'Clear all' : 'Select all'}
+          </Button>
+        </div>
 
         {/* Protective Clothing */}
         <div className="border border-border rounded-lg p-4 bg-card">
@@ -332,6 +378,17 @@ export function HealthDeclarationForm({
                 className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded border-gray-300 text-primary focus:ring-primary flex-shrink-0"
               />
               <span className="text-xs sm:text-sm text-foreground font-medium">COVID-19</span>
+            </label>
+            <label className="flex items-center gap-1.5 sm:gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={!hasCurrentIllness}
+                onChange={(e) => {
+                  if (e.target.checked) clearCurrentIllnesses();
+                }}
+                className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded border-gray-300 text-primary focus:ring-primary flex-shrink-0"
+              />
+              <span className="text-xs sm:text-sm text-foreground font-medium">None of the above</span>
             </label>
           </div>
 

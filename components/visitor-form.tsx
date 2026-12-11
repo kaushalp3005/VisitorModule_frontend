@@ -10,6 +10,7 @@ import { PersonToMeet } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { API_ENDPOINTS } from '@/lib/api-config';
 import { HealthDeclarationForm, HealthDeclaration } from '@/components/health-declaration-form';
+import { HostCompanyFilter, HostCompany, matchesHostCompany } from '@/components/host-company-filter';
 
 interface ElectronicsItem {
   type: string;
@@ -154,6 +155,8 @@ export function VisitorForm({ onSubmit, isLoading = false, warehouseName }: Visi
   const [customReason, setCustomReason] = useState('');
   const [approvers, setApprovers] = useState<PersonToMeet[]>([]);
   const [loadingApprovers, setLoadingApprovers] = useState(true);
+  const [hostCompany, setHostCompany] = useState<HostCompany>(null);
+  const filteredApprovers = approvers.filter((person) => matchesHostCompany(person.warehouse, hostCompany));
   const [electronicsPhotoDialogOpen, setElectronicsPhotoDialogOpen] = useState(false);
   const [currentElectronicsIndex, setCurrentElectronicsIndex] = useState(0);
   const [shouldStartElectronicsCamera, setShouldStartElectronicsCamera] = useState(false);
@@ -506,6 +509,15 @@ export function VisitorForm({ onSubmit, isLoading = false, warehouseName }: Visi
     }
   };
 
+  // Changing HOH / Candor Foods clears a chosen host who is no longer listed.
+  const handleHostCompanyChange = (company: HostCompany) => {
+    setHostCompany(company);
+    const selected = approvers.find((approver) => approver.id === formData.personToMeet);
+    if (selected && !matchesHostCompany(selected.warehouse, company)) {
+      setFormData((prev) => ({ ...prev, personToMeet: '', warehouse: warehouseName || '' }));
+    }
+  };
+
   const handleReasonSelect = (value: string) => {
     setFormData((prev) => {
       const currentReasons = prev.reasonForVisit;
@@ -640,6 +652,7 @@ export function VisitorForm({ onSubmit, isLoading = false, warehouseName }: Visi
       await onSubmit(submitData);
 
       // Reset form
+      setHostCompany(null);
       setFormData({
         name: '',
         mobileNumber: '',
@@ -809,6 +822,7 @@ export function VisitorForm({ onSubmit, isLoading = false, warehouseName }: Visi
         <label htmlFor="personToMeet" className="block text-sm font-semibold text-gray-700 mb-2">
           Host <span className="text-red-500">*</span>
         </label>
+        <HostCompanyFilter value={hostCompany} onChange={handleHostCompanyChange} />
         <Popover open={personPopoverOpen} onOpenChange={setPersonPopoverOpen}>
           <PopoverTrigger asChild>
             <Button
@@ -840,7 +854,7 @@ export function VisitorForm({ onSubmit, isLoading = false, warehouseName }: Visi
               <CommandList>
                 <CommandEmpty>No person found.</CommandEmpty>
                 <CommandGroup>
-                  {approvers.map((person) => (
+                  {filteredApprovers.map((person) => (
                     <CommandItem
                       key={person.id}
                       value={person.displayName}

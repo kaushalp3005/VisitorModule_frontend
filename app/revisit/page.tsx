@@ -15,6 +15,7 @@ import { VisitorImage } from '@/components/visitor-image';
 import { API_ENDPOINTS, getImageUrl } from '@/lib/api-config';
 import { PersonToMeet } from '@/lib/types';
 import { registrationHref } from '@/lib/warehouse';
+import { HostCompanyFilter, HostCompany, matchesHostCompany } from '@/components/host-company-filter';
 
 interface ElectronicsItem {
   type: string;
@@ -112,6 +113,8 @@ function RevisitContent() {
   // Dropdowns
   const [approvers, setApprovers] = useState<PersonToMeet[]>([]);
   const [loadingApprovers, setLoadingApprovers] = useState(true);
+  const [hostCompany, setHostCompany] = useState<HostCompany>(null);
+  const filteredApprovers = approvers.filter((person) => matchesHostCompany(person.warehouse, hostCompany));
   const [personPopoverOpen, setPersonPopoverOpen] = useState(false);
   const [reasonPopoverOpen, setReasonPopoverOpen] = useState(false);
 
@@ -176,6 +179,7 @@ function RevisitContent() {
         const formatted: PersonToMeet[] = (data.approvers || data || []).map((a: any) => ({
           id: a.username,
           displayName: a.name,
+          warehouse: a.warehouse,
         }));
         setApprovers(formatted);
       } catch (error) {
@@ -337,6 +341,13 @@ function RevisitContent() {
     setPersonToMeet(value);
     setPersonPopoverOpen(false);
     if (formErrors.personToMeet) setFormErrors((prev) => { const { personToMeet, ...rest } = prev; return rest; });
+  };
+
+  // Changing HOH / Candor Foods clears a chosen host who is no longer listed.
+  const handleHostCompanyChange = (company: HostCompany) => {
+    setHostCompany(company);
+    const selected = approvers.find((p) => p.id === personToMeet);
+    if (selected && !matchesHostCompany(selected.warehouse, company)) setPersonToMeet('');
   };
 
   const handleReasonSelect = (value: string) => {
@@ -664,6 +675,7 @@ function RevisitContent() {
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Host <span className="text-red-500">*</span>
                 </label>
+                <HostCompanyFilter value={hostCompany} onChange={handleHostCompanyChange} />
                 <Popover open={personPopoverOpen} onOpenChange={setPersonPopoverOpen}>
                   <PopoverTrigger asChild>
                     <Button
@@ -692,7 +704,7 @@ function RevisitContent() {
                       <CommandList>
                         <CommandEmpty>No person found.</CommandEmpty>
                         <CommandGroup>
-                          {approvers.map((person) => (
+                          {filteredApprovers.map((person) => (
                             <CommandItem
                               key={person.id}
                               value={person.displayName}
